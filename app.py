@@ -10,10 +10,7 @@ import secrets
 import hashlib
 app = Flask(__name__)
 
-app.secret_key = os.environ.get(
-    "SECRET_KEY",
-    "finwise-development-secret-change-this"
-)
+app.secret_key = os.environ.get("SECRET_KEY")
 
 # MongoDB connection
 
