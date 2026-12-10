@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Category Analysis | Finwise</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .category-page {
+            padding: 30px;
+        }
+
+        .category-page h1 {
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .category-subtitle {
+            color: #aaa9c2;
+            margin-bottom: 30px;
+        }
+
+        .category-summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .category-card,
+        .category-chart-card,
+        .category-table-card {
+            background: #191a35;
+            border: 1px solid #302d55;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .category-card p {
+            color: #aaa9c2;
+            margin-bottom: 12px;
+        }
+
+        .category-card h2 {
+            color: #a78bfa;
+            font-size: 27px;
+        }
+
+        .category-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .category-chart-card h2,
+        .category-table-card h2 {
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            max-width: 350px;
+            height: 300px;
+            margin: auto;
+        }
+
+        .category-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: white;
+        }
+
+        .category-table th {
+            color: #a78bfa;
+            text-align: left;
+            padding: 14px 10px;
+            border-bottom: 1px solid #403b68;
+        }
+
+        .category-table td {
+            padding: 14px 10px;
+            border-bottom: 1px solid #302d55;
+            color: #dddced;
+        }
+
+        .category-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .category-amount {
+            color: #c084fc !important;
+            font-weight: bold;
+        }
+
+        .empty-category {
+            text-align: center;
+            color: #aaa9c2;
+            padding: 25px;
+        }
+
+        @media (max-width: 800px) {
+
+            .category-content {
+                grid-template-columns: 1fr;
+            }
+
+            .category-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .category-page {
+                padding: 18px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+
+    <div class="sidebar">
+
+        <h2>Finwise</h2>
+
+        <a href="/">Dashboard</a>
+
+        <a href="/add">Add Expense</a>
+
+        <a href="/budget">Monthly Budget</a>
+
+        <a href="/monthly-expenses">Monthly Expenses</a>
+
+        <a href="/category-analysis" class="active">
+            Category Analysis
+        </a>
+
+        <div class="sidebar-bottom">
+
+            <p>Personal Finance</p>
+
+            <small>Manage your money wisely.</small>
+
+        </div>
+
+    </div>
+
+
+    <!-- Main Content -->
+
+    <div class="main-content category-page">
+
+        <h1>Category Analysis</h1>
+
+        <p class="category-subtitle">
+            Understand where your money goes by analysing your spending categories.
+        </p>
+
+
+        <!-- Summary Cards -->
+
+        <div class="category-summary">
+
+            <div class="category-card">
+
+                <p>Total Spending</p>
+
+                <h2>
+                    ₹{{ "%.2f"|format(total_spent) }}
+                </h2>
+
+            </div>
+
+
+            <div class="category-card">
+
+                <p>Highest Spending Category</p>
+
+                <h2>
+                    {{ highest_category }}
+                </h2>
+
+            </div>
+
+        </div>
+
+
+        <!-- Chart and Table -->
+
+        <div class="category-content">
+
+
+            <!-- Doughnut Chart -->
+
+            <div class="category-chart-card">
+
+                <h2>Category-wise Spending</h2>
+
+                <div class="chart-wrapper">
+
+                    <canvas id="categoryChart"></canvas>
+
+                </div>
+
+                {% if not category_data %}
+
+                    <p class="empty-category">
+                        No expense data available yet.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- Category Details Table -->
+
+            <div class="category-table-card">
+
+                <h2>Spending Details</h2>
+
+                <div style="overflow-x: auto;">
+
+                    <table class="category-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Category</th>
+
+                                <th>Amount</th>
+
+                                <th>Percentage</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for item in category_data %}
+
+                            <tr>
+
+                                <td>
+                                    {{ item.name }}
+                                </td>
+
+                                <td class="category-amount">
+                                    ₹{{ "%.2f"|format(item.amount) }}
+                                </td>
+
+                                <td>
+                                    {{ item.percentage }}%
+                                </td>
+
+                            </tr>
+
+                            {% else %}
+
+                            <tr>
+
+                                <td colspan="3" class="empty-category">
+                                    No categories found.
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Category Data from Flask -->
+
+    <script type="application/json" id="category-data">
+        {{ category_data | tojson }}
+    </script>
+
+
+    <!-- Chart JavaScript -->
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const dataElement = document.getElementById("category-data");
+
+            const categoryData = JSON.parse(dataElement.textContent);
+
+            const chartCanvas = document.getElementById("categoryChart");
+
+
+            if (
+                categoryData.length > 0 &&
+                chartCanvas &&
+                typeof Chart !== "undefined"
+            ) {
+
+                new Chart(chartCanvas, {
+
+                    type: "doughnut",
+
+                    data: {
+
+                        labels: categoryData.map(item => item.name),
+
+                        datasets: [{
+
+                            data: categoryData.map(item => item.amount),
+
+                            backgroundColor: [
+                                "#8b5cf6",
+                                "#a78bfa",
+                                "#c084fc",
+                                "#7c3aed",
+                                "#6366f1",
+                                "#ec4899",
+                                "#06b6d4",
+                                "#f59e0b"
+                            ],
+
+                            borderColor: "#191a35",
+
+                            borderWidth: 3,
+
+                            hoverOffset: 10
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        plugins: {
+
+                            legend: {
+
+                                position: "bottom",
+
+                                labels: {
+
+                                    color: "#dddced",
+
+                                    padding: 15
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                });
+
+            } else {
+
+                console.error(
+                    "Chart.js or category data is unavailable."
+                );
+
+            }
+
+        });
+
+    </script>
+
+</body>
+
+</html>

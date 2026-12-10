@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify OTP | Finwise</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #090b1b, #21143b);
+            color: white;
+        }
+
+        .otp-box {
+            width: 420px;
+            max-width: 92%;
+            padding: 40px;
+            background: #15152b;
+            border: 1px solid #44316e;
+            border-radius: 15px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #a78bfa;
+        }
+
+        p {
+            text-align: center;
+            color: #c4b5fd;
+            line-height: 1.5;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 20px 0;
+            border: 1px solid #44316e;
+            border-radius: 7px;
+            background: #22213b;
+            color: white;
+            font-size: 22px;
+            text-align: center;
+            letter-spacing: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 7px;
+            background: #8b5cf6;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #7c3aed;
+        }
+
+        .flash-message {
+            text-align: center;
+            margin: 12px 0;
+        }
+
+        a {
+            color: #a78bfa;
+            text-decoration: none;
+        }
+
+        .back-link {
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="otp-box">
+
+        <h2>Verify OTP</h2>
+
+        <p>
+            Enter the 6-digit OTP displayed in your VS Code terminal.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <input
+                type="text"
+                name="otp"
+                placeholder="000000"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                required
+            >
+
+            <button type="submit">Verify OTP</button>
+
+        </form>
+
+        <div class="back-link">
+            <a href="{{ url_for('forgot_password') }}">Generate New OTP</a>
+        </div>
+
+    </div>
+
+</body>
+</html>

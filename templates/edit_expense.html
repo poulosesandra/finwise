@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Expense - Finwise</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Finwise</h2>
+        <a href="/">Dashboard</a>
+        <a href="/add">Add Expense</a>
+
+        <div class="sidebar-bottom">
+            <p>Personal Finance</p>
+            <small>Manage your money wisely.</small>
+        </div>
+    </div>
+
+    <div class="main-content">
+
+        <header>
+            <div>
+                <h1>Edit Expense</h1>
+                <p>Update your expense details.</p>
+            </div>
+        </header>
+
+        <div class="form-card">
+
+            <form method="POST">
+
+                <label>Expense Name</label>
+                <input
+                    type="text"
+                    name="title"
+                    value="{{ expense.title }}"
+                    required
+                >
+
+                <label>Amount (₹)</label>
+                <input
+                    type="number"
+                    name="amount"
+                    value="{{ expense.amount }}"
+                    step="0.01"
+                    min="0.01"
+                    required
+                >
+
+                <label>Category</label>
+                <select name="category" required>
+                    <option value="Food" {% if expense.category == "Food" %}selected{% endif %}>Food</option>
+                    <option value="Travel" {% if expense.category == "Travel" %}selected{% endif %}>Travel</option>
+                    <option value="Shopping" {% if expense.category == "Shopping" %}selected{% endif %}>Shopping</option>
+                    <option value="Bills" {% if expense.category == "Bills" %}selected{% endif %}>Bills</option>
+                    <option value="Health" {% if expense.category == "Health" %}selected{% endif %}>Health</option>
+                    <option value="Education" {% if expense.category == "Education" %}selected{% endif %}>Education</option>
+                    <option value="Other" {% if expense.category == "Other" %}selected{% endif %}>Other</option>
+                </select>
+
+                <label>Date</label>
+                <input
+                    type="date"
+                    name="date"
+                    value="{{ expense.date }}"
+                    required
+                >
+
+                <button type="submit" class="add-button">
+                    Update Expense
+                </button>
+
+            </form>
+
+            <a href="/" class="back-link">← Back to Dashboard</a>
+
+        </div>
+    </div>
+
+</body>
+</html>

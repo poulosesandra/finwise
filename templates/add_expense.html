@@ -1,0 +1,70 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Expense - Finwise</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Finwise</h2>
+        <a href="/">Dashboard</a>
+
+        <div class="sidebar-bottom">
+            <p>Personal Finance</p>
+            <small>Manage your money wisely.</small>
+        </div>
+    </div>
+
+    <div class="main-content">
+
+        <header>
+            <div>
+                <h1>Add New Expense</h1>
+                <p>Record and manage your daily spending.</p>
+            </div>
+        </header>
+
+        <div class="form-card">
+
+            <form action="/add" method="POST">
+
+                <label>Expense Name</label>
+                <input type="text" name="title"
+                       placeholder="Enter expense name" required>
+
+                <label>Amount (₹)</label>
+                <input type="number" name="amount"
+                       placeholder="Enter amount"
+                       step="0.01" min="0.01" required>
+
+                <label>Category</label>
+                <select name="category" required>
+                    <option value="">Select Category</option>
+                    <option value="Food">Food</option>
+                    <option value="Travel">Travel</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Bills">Bills</option>
+                    <option value="Health">Health</option>
+                    <option value="Education">Education</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label>Date</label>
+               <input type="date" name="date" max="{{ today }}" required>
+
+                <button type="submit" class="add-button">
+                    Save Expense
+                </button>
+
+            </form>
+
+            <a href="/" class="back-link">← Back to Dashboard</a>
+
+        </div>
+    </div>
+
+</body>
+</html>

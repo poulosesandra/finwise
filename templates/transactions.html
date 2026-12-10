@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Recent Transactions | Finwise</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .transactions-page {
+            padding: 30px;
+        }
+
+        .transactions-page h1 {
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .transactions-subtitle {
+            color: #aaa9c2;
+            margin-bottom: 30px;
+        }
+
+        .transaction-summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: #191a35;
+            border: 1px solid #302d55;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .summary-card p {
+            color: #aaa9c2;
+            margin-bottom: 12px;
+        }
+
+        .summary-card h2 {
+            color: #a78bfa;
+            font-size: 27px;
+        }
+
+        .transaction-panel {
+            background: #191a35;
+            border: 1px solid #302d55;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .transaction-panel h2 {
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .transaction-filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+
+        .transaction-filters input,
+        .transaction-filters select {
+            padding: 12px;
+            border: 1px solid #403b68;
+            border-radius: 8px;
+            background: #101126;
+            color: white;
+            font-size: 14px;
+        }
+
+        .transaction-filters input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .category-total-card {
+            background: #1c1b38;
+            border: 1px solid #7045c5;
+            border-radius: 10px;
+            padding: 18px;
+            margin: 15px 0;
+        }
+
+        .category-total-card p {
+            color: #b8b5d5;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .category-total-card h2 {
+            color: #b48aff;
+            font-size: 24px;
+            margin: 0;
+        }
+
+        .transaction-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .transaction-table {
+            width: 100%;
+            min-width: 650px;
+            border-collapse: collapse;
+            color: white;
+        }
+
+        .transaction-table th {
+            color: #a78bfa;
+            text-align: left;
+            padding: 15px 12px;
+            border-bottom: 1px solid #403b68;
+        }
+
+        .transaction-table td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #302d55;
+            color: #dddced;
+        }
+
+        .transaction-amount {
+            color: #c084fc !important;
+            font-weight: bold;
+        }
+
+        .action-link {
+            color: #a78bfa;
+            text-decoration: none;
+            margin-right: 10px;
+        }
+
+        .action-link:hover {
+            color: white;
+        }
+
+        .delete-link {
+            color: #fb7185;
+        }
+
+        .no-transactions {
+            text-align: center;
+            color: #aaa9c2;
+            padding: 30px;
+        }
+
+        @media (max-width: 700px) {
+            .transactions-page {
+                padding: 18px;
+            }
+
+            .transaction-summary {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+
+    <div class="sidebar">
+
+        <h2>Finwise</h2>
+
+        <a href="/">Dashboard</a>
+        <a href="/add">Add Expense</a>
+        <a href="/budget">Monthly Budget</a>
+        <a href="/monthly-expenses">Monthly Expenses</a>
+        <a href="/category-analysis">Category Analysis</a>
+        <a href="/transactions" class="active">Recent Transactions</a>
+
+        <div class="sidebar-bottom">
+            <p>Personal Finance</p>
+            <small>Manage your money wisely.</small>
+        </div>
+
+    </div>
+
+    <!-- Main Content -->
+
+    <div class="main-content transactions-page">
+
+        <h1>Recent Transactions</h1>
+
+        <p class="transactions-subtitle">
+            View, search and manage all your expenses in one place.
+        </p>
+
+        <!-- Summary Cards -->
+
+        <div class="transaction-summary">
+
+            <div class="summary-card">
+                <p>Total Transactions</p>
+                <h2>{{ total_transactions }}</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Total Spending</p>
+                <h2>₹{{ "%.2f"|format(total_spent) }}</h2>
+            </div>
+
+        </div>
+
+        <!-- Transaction Table -->
+
+        <div class="transaction-panel">
+
+            <h2>All Transactions</h2>
+
+            <!-- Search and Category Filter -->
+
+            <div class="transaction-filters">
+
+                <input
+                    type="text"
+                    id="transactionSearch"
+                    placeholder="Search by title or category..."
+                >
+
+                <select id="categoryFilter">
+
+                    <option value="">All Categories</option>
+
+                    {% for category in categories %}
+                    <option value="{{ category }}">
+                        {{ category }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <!-- Selected Category Total -->
+
+            <div class="category-total-card">
+
+                <p id="categoryTotalLabel">
+                    All Categories Total
+                </p>
+
+                <h2 id="categoryTotalAmount">₹0.00</h2>
+
+            </div>
+
+            <!-- Transactions Table -->
+
+            <div class="transaction-table-wrapper">
+
+                <table class="transaction-table" id="transactionTable">
+
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for expense in all_expenses %}
+
+                        <tr
+                            class="transaction-row"
+                            data-category="{{ expense.category }}"
+                            data-amount="{{ expense.amount }}"
+                        >
+
+                            <td>
+                                {{ expense.date }}
+                            </td>
+
+                            <td>
+                                {{ expense.title }}
+                            </td>
+
+                            <td>
+                                {{ expense.category }}
+                            </td>
+
+                            <td class="transaction-amount">
+                                ₹{{ "%.2f"|format(expense.amount) }}
+                            </td>
+
+                            <td>
+
+                                <a
+                                    href="{{ url_for('edit_expense', id=expense._id) }}"
+                                    class="action-link"
+                                >
+                                    Edit
+                                </a>
+
+                                <a
+                                    href="{{ url_for('delete_expense', id=expense._id) }}"
+                                    class="action-link delete-link"
+                                >
+                                    Delete
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="5" class="no-transactions">
+                                No transactions available.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p
+                id="noSearchResults"
+                class="no-transactions"
+                style="display:none;"
+            >
+                No matching transactions found.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- Search, Filter and Category Total JavaScript -->
+
+    <script>
+
+        const searchInput = document.getElementById("transactionSearch");
+        const categoryFilter = document.getElementById("categoryFilter");
+
+        const transactionRows = document.querySelectorAll(".transaction-row");
+
+        const categoryTotalLabel = document.getElementById("categoryTotalLabel");
+        const categoryTotalAmount = document.getElementById("categoryTotalAmount");
+
+        const noSearchResults = document.getElementById("noSearchResults");
+
+        function filterTransactions() {
+
+            const searchValue = searchInput.value.toLowerCase().trim();
+            const selectedCategory = categoryFilter.value;
+
+            let total = 0;
+            let visibleCount = 0;
+
+            transactionRows.forEach(row => {
+
+                const title = row.cells[1].textContent.toLowerCase().trim();
+
+                const category = row.dataset.category;
+
+                const amount = parseFloat(row.dataset.amount) || 0;
+
+                const matchesSearch =
+                    title.includes(searchValue) ||
+                    category.toLowerCase().includes(searchValue);
+
+                const matchesCategory =
+                    selectedCategory === "" ||
+                    category === selectedCategory;
+
+                if (matchesSearch && matchesCategory) {
+
+                    row.style.display = "";
+
+                    total += amount;
+
+                    visibleCount++;
+
+                } else {
+
+                    row.style.display = "none";
+
+                }
+
+            });
+
+            // Update category total
+
+            if (selectedCategory === "") {
+
+                categoryTotalLabel.textContent = "All Categories Total";
+
+            } else {
+
+                categoryTotalLabel.textContent = selectedCategory + " Total";
+
+            }
+
+            categoryTotalAmount.textContent = "₹" + total.toFixed(2);
+
+            // Show message if no transactions match
+
+            noSearchResults.style.display =
+                visibleCount === 0 ? "block" : "none";
+
+        }
+
+        searchInput.addEventListener("input", filterTransactions);
+
+        categoryFilter.addEventListener("change", filterTransactions);
+
+        // Calculate total when page opens
+
+        filterTransactions();
+
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,454 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Finwise - Expense Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+   
+<div class="sidebar">
+
+    <h2>✦ Finwise</h2>
+
+    <nav class="sidebar-menu">
+
+        <a href="/" class="active">
+            Dashboard
+        </a>
+
+      
+        <a href="/budget">Monthly Budget</a>
+
+        <a href="/monthly-expenses">Monthly Expenses</a>
+
+      <a href="/category-analysis">Category Analysis</a>
+
+       <a href="/transactions">Recent Transactions</a>
+        <a href="/savings-goals">Savings Goals</a>
+      <a href="/reports">Reports</a>
+
+
+
+    </nav>
+
+    <div class="sidebar-bottom">
+        <p>Personal Finance</p>
+        <small>Manage your money wisely.</small>
+    </div>
+
+</div>
+
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+        <header>
+            <div>
+                <h1>Financial Dashboard</h1>
+                <p>Welcome back! Here's your expense overview.</p>
+            </div>
+
+            <a href="/add" class="add-button">
+                + Add Expense
+            </a>
+        </header>
+    
+<!-- Total Expenses -->
+<section class="summary-card">
+    <p>Total Expenses</p>
+    <h1>₹ {{ "%.2f"|format(total) }}</h1>
+    <small>Your total recorded spending</small>
+</section>
+
+<!-- Monthly Budget Planner -->
+<section class="budget-section">
+
+    <div class="budget-header">
+        <div>
+            <h2>Monthly Budget Planner</h2>
+            <p>Plan your spending and stay within your budget.</p>
+        </div>
+    </div>
+
+    <div class="budget-content">
+
+        <div class="budget-form-card">
+            <h3>Set Your Monthly Budget</h3>
+
+            <form action="/set-budget" method="POST">
+                <label for="budget_amount">Budget Amount (₹)</label>
+
+                <input
+                    type="number"
+                    id="budget_amount"
+                    name="budget_amount"
+                    placeholder="Enter your monthly budget"
+                    min="1"
+                    step="0.01"
+                    value="{{ monthly_budget if monthly_budget > 0 else '' }}"
+                    required
+                >
+
+                <button type="submit" class="budget-button">
+                    Save Monthly Budget
+                </button>
+            </form>
+        </div>
+
+        <div class="budget-details-card">
+
+            <div class="budget-stats">
+
+                <div>
+                    <small>Monthly Budget</small>
+                    <h3>₹ {{ "%.2f"|format(monthly_budget) }}</h3>
+                </div>
+
+                <div>
+                    <small>Spent This Month</small>
+                    <h3>₹ {{ "%.2f"|format(monthly_spent) }}</h3>
+                </div>
+
+                <div>
+                    <small>Remaining Budget</small>
+                    <h3>
+                        {% if remaining_budget >= 0 %}
+                            ₹ {{ "%.2f"|format(remaining_budget) }}
+                        {% else %}
+                            - ₹ {{ "%.2f"|format(remaining_budget | abs) }}
+                        {% endif %}
+                    </h3>
+                </div>
+
+            </div>
+
+            {% if monthly_budget > 0 %}
+
+                <div class="budget-progress-info">
+                    <span>Budget Usage</span>
+                    <span>{{ "%.1f"|format(budget_percentage) }}%</span>
+                </div>
+
+                <div class="budget-progress">
+                    <div
+                        class="budget-progress-bar"
+                        id="budgetProgressBar"
+                        data-progress="{{ budget_percentage | int }}">
+                    </div>
+                </div>
+
+                {% if monthly_spent > monthly_budget %}
+                    <p class="budget-warning">
+                        ⚠️ You have exceeded your monthly budget!
+                    </p>
+                {% else %}
+                    <p class="budget-success">
+                        ✓ You are within your monthly budget.
+                    </p>
+                {% endif %}
+
+            {% else %}
+
+                <p class="budget-empty">
+                    Set your monthly budget to start tracking your spending.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+</section>
+
+<!-- Expense Graphs -->
+<section class="charts-section">
+
+    <div class="chart-card">
+        <h2>Monthly Expenses</h2>
+        <p>Track your spending month by month.</p>
+
+        <div class="chart-container">
+            <canvas id="monthlyExpenseChart"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <h2>Category-wise Expenses</h2>
+        <p>See where your money is going.</p>
+
+        <div class="chart-container">
+            <canvas id="categoryExpenseChart"></canvas>
+        </div>
+    </div>
+
+</section>
+
+<!-- Recent Transactions -->
+<section class="expense-section">
+
+    <h2>Recent Transactions</h2>
+
+    {% if expenses %}
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Expense</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td>{{ expense.title }}</td>
+                    <td>{{ expense.category }}</td>
+                    <td>{{ expense.date }}</td>
+
+                    <td>
+                        ₹ {{ "%.2f"|format(expense.amount) }}
+                    </td>
+
+                    <td>
+                        <a
+                            href="{{ url_for('edit_expense', id=expense._id) }}"
+                            class="edit-link">
+                            Edit
+                        </a>
+
+                        <a
+                            href="#"
+                            class="delete-link"
+                            data-delete-url="{{ url_for('delete_expense', id=expense._id) }}">
+                            Delete
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <h3>No expenses yet!</h3>
+        <p>Add your first expense to see it here.</p>
+
+        <a href="/add" class="add-button">
+            Add First Expense
+        </a>
+    </div>
+
+    {% endif %}
+
+</section>
+
+        
+
+    <!-- Custom Delete Confirmation Popup -->
+    <div class="delete-modal" id="deleteModal">
+        <div class="delete-modal-content">
+
+            <div class="delete-icon">🗑️</div>
+
+            <h2>Delete this expense?</h2>
+
+            <p>
+                This action cannot be undone.
+                Are you sure you want to continue?
+            </p>
+
+            <div class="delete-buttons">
+                <button type="button" id="cancelDelete">
+                    Cancel
+                </button>
+
+                <a href="#" id="confirmDelete">
+                    Delete
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AI Assistant Floating Button -->
+    <button type="button" id="aiToggle" class="ai-toggle">
+        <span>✦</span> Ask Finwise AI
+    </button>
+
+    <!-- AI Assistant Chat Window -->
+    <div id="aiChatWindow" class="ai-chat-window">
+
+        <div class="ai-chat-header">
+            <div class="ai-header-info">
+                <div class="ai-avatar">✦</div>
+
+                <div>
+                    <h3>Finwise AI</h3>
+                    <small>Your personal finance assistant</small>
+                </div>
+            </div>
+
+            <button type="button" id="aiClose" class="ai-close">
+                ×
+            </button>
+        </div>
+
+        <div id="aiMessages" class="ai-messages">
+            <div class="ai-message ai-bot-message">
+                Hello! 👋 I'm your Finwise AI assistant.
+
+                <br><br>
+
+                Ask me about your expenses, spending habits,
+                savings and budget suggestions.
+            </div>
+        </div>
+
+        <form id="aiChatForm" class="ai-chat-form">
+            <input
+                type="text"
+                id="aiMessageInput"
+                placeholder="Ask about your expenses..."
+                autocomplete="off"
+                required
+            >
+
+            <button type="submit" id="aiSendButton">
+                ➤
+            </button>
+        </form>
+
+        <div class="ai-chat-footer">
+            Powered by Ollama · Llama 3.2
+        </div>
+
+    </div>
+
+    <!-- Graph Data from Flask -->
+    <script>
+        const progressBar = document.getElementById("budgetProgressBar");
+
+if (progressBar) {
+    progressBar.style.width = progressBar.dataset.progress + "%";
+}
+       const monthlyLabels = JSON.parse('{{ monthly_labels | tojson }}');
+const monthlyAmounts = JSON.parse('{{ monthly_amounts | tojson }}');
+
+const categoryLabels = JSON.parse('{{ category_labels | tojson }}');
+const categoryAmounts = JSON.parse('{{ category_amounts | tojson }}');
+
+        // Monthly Expenses Bar Chart
+        new Chart(document.getElementById("monthlyExpenseChart"), {
+            type: "bar",
+
+            data: {
+                labels: monthlyLabels,
+
+                datasets: [{
+                    label: "Monthly Expenses (₹)",
+                    data: monthlyAmounts,
+                    backgroundColor: "#a78bfa",
+                    borderColor: "#8b5cf6",
+                    borderWidth: 1,
+                    borderRadius: 8
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#ffffff"
+                        }
+                    }
+                },
+
+                scales: {
+                    x: {
+                        ticks: {
+                            color: "#cbd5e1"
+                        },
+                        grid: {
+                            display: false
+                        }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: "#cbd5e1"
+                        },
+                        grid: {
+                            color: "rgba(255,255,255,0.08)"
+                        }
+                    }
+                }
+            }
+        });
+
+        // Category-wise Expenses Doughnut Chart
+        new Chart(document.getElementById("categoryExpenseChart"), {
+            type: "doughnut",
+
+            data: {
+                labels: categoryLabels,
+
+                datasets: [{
+                    data: categoryAmounts,
+
+                    backgroundColor: [
+                        "#a78bfa",
+                        "#8b5cf6",
+                        "#6366f1",
+                        "#ec4899",
+                        "#f59e0b",
+                        "#14b8a6",
+                        "#38bdf8",
+                        "#f97316"
+                    ],
+
+                    borderWidth: 2,
+                    borderColor: "#11182b"
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            color: "#ffffff",
+                            padding: 18
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+
+    <!-- Existing JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>

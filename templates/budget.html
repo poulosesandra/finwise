@@ -1,0 +1,241 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Budget | Finwise</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .budget-page {
+            padding: 30px;
+        }
+
+        .budget-page h1 {
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+
+        .budget-subtitle {
+            color: #aaa9c2;
+            margin-bottom: 30px;
+        }
+
+        .budget-cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .budget-card {
+            background: #191a35;
+            border: 1px solid #302d55;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .budget-card p {
+            color: #aaa9c2;
+            margin-bottom: 12px;
+        }
+
+        .budget-card h2 {
+            color: #ffffff;
+            font-size: 27px;
+        }
+
+        .budget-card .purple {
+            color: #a78bfa;
+        }
+
+        .budget-panel {
+            background: #191a35;
+            border: 1px solid #302d55;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .budget-panel h2 {
+            color: #ffffff;
+            margin-bottom: 20px;
+        }
+
+        .budget-form {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .budget-form input {
+            flex: 1;
+            min-width: 200px;
+            padding: 13px;
+            border: 1px solid #403b68;
+            border-radius: 8px;
+            background: #101126;
+            color: white;
+            font-size: 15px;
+        }
+
+        .budget-form button {
+            padding: 13px 24px;
+            border: none;
+            border-radius: 8px;
+            background: #8b5cf6;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .budget-form button:hover {
+            background: #7c3aed;
+        }
+
+        .budget-progress {
+            width: 100%;
+            height: 13px;
+            background: #302d55;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 18px;
+        }
+
+        .budget-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #8b5cf6, #c084fc);
+            border-radius: 20px;
+            transition: width 0.4s ease;
+        }
+
+        .budget-note {
+            color: #aaa9c2;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 800px) {
+            .budget-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .budget-page {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>Finwise</h2>
+
+        <a href="/">Dashboard</a>
+    
+        <a href="/budget" class="active">Monthly Budget</a>
+
+        <div class="sidebar-bottom">
+            <p>Personal Finance</p>
+            <small>Manage your money wisely.</small>
+        </div>
+    </div>
+
+    <div class="main-content budget-page">
+
+        <h1>Monthly Budget</h1>
+        <p class="budget-subtitle">
+            Plan your spending and stay in control of your money.
+        </p>
+
+        <div class="budget-cards">
+
+            <div class="budget-card">
+                <p>Monthly Budget</p>
+                <h2 class="purple">
+                    ₹{{ "%.2f"|format(monthly_budget) }}
+                </h2>
+            </div>
+
+            <div class="budget-card">
+                <p>Amount Spent</p>
+                <h2>
+                    ₹{{ "%.2f"|format(monthly_spent) }}
+                </h2>
+            </div>
+
+            <div class="budget-card">
+                <p>Remaining Budget</p>
+                <h2 class="purple">
+                    ₹{{ "%.2f"|format(remaining_budget) }}
+                </h2>
+            </div>
+
+        </div>
+
+        <div class="budget-panel">
+
+            <h2>Set Your Monthly Budget</h2>
+
+            <form action="/set-budget" method="POST" class="budget-form">
+
+                <input
+                    type="number"
+                    name="budget_amount"
+                    placeholder="Enter your monthly budget"
+                    min="1"
+                    step="0.01"
+                    required
+                >
+
+                <button type="submit">Save Budget</button>
+
+            </form>
+
+        </div>
+
+        <div class="budget-panel">
+
+            <h2>Budget Usage</h2>
+
+            <p style="color: #aaa9c2;">
+                {{ budget_percentage | int }}% of your budget used
+            </p>
+
+            <div class="budget-progress">
+                <div
+                    class="budget-progress-bar"
+                    id="budgetProgressBar"
+                    data-progress="{{ budget_percentage | int }}">
+                </div>
+            </div>
+
+            <p class="budget-note">
+                {% if monthly_budget <= 0 %}
+                    Set a monthly budget to start tracking your spending.
+                {% elif remaining_budget < 0 %}
+                    You have exceeded your monthly budget.
+                {% elif remaining_budget == 0 %}
+                    You have used your entire monthly budget.
+                {% else %}
+                    You still have ₹{{ "%.2f"|format(remaining_budget) }} available this month.
+                {% endif %}
+            </p>
+
+        </div>
+
+    </div>
+
+    <script>
+        const progressBar = document.getElementById("budgetProgressBar");
+
+        if (progressBar) {
+            const progress = Number(progressBar.dataset.progress) || 0;
+            progressBar.style.width = Math.min(Math.max(progress, 0), 100) + "%";
+        }
+    </script>
+
+</body>
+</html>
