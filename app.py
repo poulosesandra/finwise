@@ -9,6 +9,7 @@ import os
 import secrets
 import hashlib
 app = Flask(__name__)
+from google import genai
 
 app.secret_key = os.environ.get("SECRET_KEY")
 
@@ -712,6 +713,7 @@ def delete_expense(id):
 
 
 
+
 # AI Finance Assistant
 @app.route("/api/chat", methods=["POST"])
 @login_required
@@ -776,68 +778,59 @@ Amount: Rs. {expense.get('amount', 0)}
     else:
         expense_context += "\nNo category information available."
 
-    # Connect to Ollama
+    # Connect to Gemini
     try:
-        response = requests.post(
-            "http://127.0.0.1:11434/api/chat",
-            json={
-                "model": "llama3.2:3b",
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are Finwise, a friendly personal finance "
-                            "assistant. Answer in simple English. "
-                            "Use the user's actual expense records when "
-                            "answering questions about spending. "
-                            "Use the dates to calculate monthly expenses. "
-                            "Use expense names to answer questions about "
-                            "specific expenses. "
-                            "Give practical budgeting and saving suggestions. "
-                            "Never invent expense records. If information "
-                            "is missing, say so. Do not claim to be a "
-                            "professional financial advisor."
-                            "\n\nUser's expense information:\n"
-                            + expense_context
-                        )
-                    },
-                    {
-                        "role": "user",
-                        "content": message
-                    }
-                ],
-                "stream": False
-            },
-            timeout=120
+
+        api_key = os.getenv("GEMINI_API_KEY")
+
+        if not api_key:
+            return jsonify({
+                "error": "Gemini API key is not configured."
+            }), 500
+
+        client = genai.Client(api_key=api_key)
+
+        prompt = f"""
+You are Finwise, a friendly personal finance assistant.
+
+Follow these instructions:
+- Answer in simple English.
+- Use the user's actual expense records.
+- Use dates to calculate monthly expenses.
+- Use expense names to answer questions about specific expenses.
+- Give practical budgeting and saving suggestions.
+- Never invent expense records.
+- If information is missing, say so.
+- Do not claim to be a professional financial advisor.
+
+User's expense information:
+
+{expense_context}
+
+User's question:
+{message}
+"""
+
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt
         )
 
-        response.raise_for_status()
+        reply = response.text
 
-        result = response.json()
-        reply = result["message"]["content"]
+        if not reply:
+            return jsonify({
+                "error": "Gemini returned an empty response."
+            }), 500
 
         return jsonify({"reply": reply})
 
-    except requests.exceptions.ConnectionError:
-        return jsonify({
-            "error": "Ollama is not running. Please start Ollama."
-        }), 503
+    except Exception as e:
+        print("Gemini API error:", str(e))
 
-    except requests.exceptions.Timeout:
         return jsonify({
-            "error": "The AI response took too long. Please try again."
-        }), 504
-
-    except requests.exceptions.RequestException:
-        return jsonify({
-            "error": "Could not connect to the AI assistant."
+            "error": "Could not connect to the Gemini AI assistant. Please try again."
         }), 500
-
-    except (KeyError, ValueError):
-        return jsonify({
-            "error": "Could not read the AI response."
-        }), 500
-
 
 # Forgot Password - Generate OTP
 @app.route("/forgot-password", methods=["GET", "POST"])
