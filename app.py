@@ -8,6 +8,8 @@ from functools import wraps
 import os
 import secrets
 import hashlib
+import smtplib
+from email.message import EmailMessage
 app = Flask(__name__)
 from google import genai
 
@@ -30,8 +32,41 @@ budgets_collection = db["budgets"]
 savings_collection = db["savings_goals"]
 users_collection = db["users"]
 password_resets_collection = db["password_resets"]
+# Send OTP email using Brevo
+def send_otp_email(receiver_email, otp):
 
-# Home page - Display all expenses
+    smtp_server = os.getenv("BREVO_SMTP_SERVER")
+    smtp_port = int(os.getenv("BREVO_SMTP_PORT", 587))
+    smtp_login = os.getenv("BREVO_SMTP_LOGIN")
+    smtp_key = os.getenv("BREVO_SMTP_KEY")
+    sender_email = os.getenv("BREVO_SENDER_EMAIL")
+
+    message = EmailMessage()
+
+    message["Subject"] = "Finwise - Password Reset OTP"
+    message["From"] = f"Finwise <{sender_email}>"
+    message["To"] = receiver_email
+
+    message.set_content(f"""
+Hello,
+
+You requested to reset your Finwise password.
+
+Your OTP is: {otp}
+
+This OTP is valid for 5 minutes.
+
+If you did not request this, please ignore this email.
+
+Thank you,
+Finwise Team
+""")
+
+    with smtplib.SMTP(smtp_server, smtp_port) as server:
+        server.starttls()
+        server.login(smtp_login, smtp_key)
+        server.send_message(message)
+
 
 # Login required decorator
 def login_required(function):
@@ -833,6 +868,7 @@ User's question:
         }), 500
 
 # Forgot Password - Generate OTP
+# Forgot Password - Generate OTP
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
 
@@ -849,13 +885,15 @@ def forgot_password():
         # Generate 6-digit OTP
         otp = str(secrets.randbelow(900000) + 100000)
 
-        # Store hashed OTP with 5-minute expiry
+        # Hash OTP
         otp_hash = hashlib.sha256(otp.encode()).hexdigest()
 
+        # Remove previous OTP
         password_resets_collection.delete_many({
             "user_id": str(user["_id"])
         })
 
+        # Store new OTP
         password_resets_collection.insert_one({
             "user_id": str(user["_id"]),
             "email": email,
@@ -865,19 +903,27 @@ def forgot_password():
             "verified": False
         })
 
-        print("\n========== FINWISE PASSWORD RESET ==========")
-        print("OTP:", otp)
-        print("Valid for 5 minutes")
-        print("============================================\n")
+        # Send OTP email
+        try:
+            send_otp_email(email, otp)
+
+        except Exception as e:
+            print("Brevo email error:", str(e))
+
+            password_resets_collection.delete_many({
+                "user_id": str(user["_id"])
+            })
+
+            flash("Unable to send OTP email. Please try again later.", "error")
+            return redirect(url_for("forgot_password"))
 
         session["reset_email"] = email
 
-        flash("OTP generated. Check your VS Code terminal.", "success")
+        flash("OTP sent to your registered email. Please check your inbox.", "success")
+
         return redirect(url_for("verify_otp"))
 
     return render_template("forgot_password.html")
-
-
 # Verify OTP
 @app.route("/verify-otp", methods=["GET", "POST"])
 def verify_otp():
